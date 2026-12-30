@@ -577,6 +577,24 @@ class TestMagnetoStaticSphere:
         npt.assert_allclose(vptest, vp)
         npt.assert_allclose(vstest, vs)
 
+    @pytest.mark.parametrize("radius", [0.25, 10.0])
+    def test_exterior_secondary_field(self, radius):
+        sphere = static.MagnetostaticSphere(
+            radius=radius,
+            mu_sphere=4e-6,
+            mu_background=1e-6,
+            primary_field=np.array([1.0, 0.0, 0.0]),
+        )
+        # At r = 2a, the dipole factor is ((4 - 1) / (4 + 2)) / 8 = 1/16.
+        direction = np.array([[0.6, 0.8, 0.0]])
+        xyz = 2 * radius * direction
+        expected = (3 * 0.6 * direction - sphere.primary_field) / 16
+        npt.assert_allclose(sphere.magnetic_field(xyz, field="secondary"), expected)
+        npt.assert_allclose(
+            sphere.magnetic_flux_density(xyz, field="secondary"),
+            sphere.mu_background * expected,
+        )
+
     def testH(self):
         radius = 1.0
         primary_field = None
